@@ -1,0 +1,74 @@
+Act as an expert full-stack developer. Your task is to build a three-tier Course Registration Application for a college.
+1. Tech Stack
+Frontend: Pure Vanilla HTML, CSS, and JavaScript in a single index.html file. No frameworks or libraries.
+Backend: Pure Vanilla Java (JDK 8+) in a single Main.java file using com.sun.net.httpserver.HttpServer. You may use the Gson library for JSON parsing.
+Crucial constraint: When using Gson to parse incoming JSON into a Map, remember that gson defaults all numbers to Double. To extract an integer you MUST cast the object to Number first. Do not cast directly to Integer.
+Database: MySQL 8.0.45. Use pure JDBC with PreparedStatement. No ORMs. The database and all tables will already exist when the Java application starts — do NOT create, drop, or modify any tables from within the Java code. Simply connect to the database and use it.
+Crucial constraint: You MUST explicitly handle HTTP OPTIONS requests in every HttpHandler. Return CORS headers and a 204 No Content status code to prevent frontend preflight fetch errors.
+
+Crucial constraint: When serving index.html, read the file directly from the current directory using java.nio.file.Files.readAllBytes(Paths.get("index.html")). Do NOT use getResourceAsStream or classloaders, as it will fail in a flat directory structure.
+2. Database Schema
+The database will be set up manually before running the application. Use exactly three tables with no foreign keys between them:
+A students table storing each student's auto-incremented integer ID, unique username, password, full name, and branch.
+A courses table storing each course's string course ID as the primary key, title, department, credits, capacity, current enrolled count, professor name, and instructors and prerequisites both stored as plain comma-separated strings.
+A student_courses table storing a student's integer ID, a course ID string, and a status string (either "completed" or "enrolled"). The primary key is the combination of student ID and course ID.
+No other tables. No foreign keys.
+3. Dummy Data
+The following data will be inserted manually into the database before running the application. The Java backend does not need to insert any data — just read and update it.
+Students:
+
+Student 1: Username: student1, Password: pass123, Name: Alice, Branch: CS, Completed: CS101, MAT101
+Student 2: Username: student2, Password: pass456, Name: Bob, Branch: ME, Completed: ME101
+
+Courses (exactly 5):
+
+CS101: Intro to Programming | Dept: CS | Credits: 3 | Cap: 50 | Enrolled: 50 | Prof: Dr. Smith | Instructors: Alan, Grace | Prereq: none 
+CS102: Data Structures | Dept: CS | Credits: 4 | Cap: 40 | Enrolled: 25 | Prof: Dr. Jones | Instructors: Linus | Prereq: CS101 
+CS301: Operating Systems | Dept: CS | Credits: 4 | Cap: 30 | Enrolled: 10 | Prof: Dr. Turing | Instructors: Ada | Prereq: CS102 
+MAT101: Calculus I | Dept: Mathematics | Credits: 4 | Cap: 100 | Enrolled: 80 | Prof: Dr. Gauss | Instructors: Isaac | Prereq: none 
+PHY101: Physics I | Dept: Physics | Credits: 4 | Cap: 100 | Enrolled: 90 | Prof: Dr. Curie | Instructors: Niels | Prereq: none 
+4. Core Features
+A. Login screen with error message on failed login (401).
+B. Dashboard showing:
+
+Student name and branch in a header.
+Three sections: Completed Courses, Currently Enrolled, Available Courses.
+A Logout button that returns to the login screen.
+
+C. Available courses labelled [DEL] if department matches student branch, [OPEL] otherwise. Show credits.
+Crucial constraint: Create a public static String getCourseType(String studentBranch, String courseDept) method in Main.java that returns "DEL" if they match and "OPEL" if they don't. Use this method for your logic.
+D. Client-side search bar to filter by title or course ID.
+E. Click a course to open a modal showing: capacity, enrolled count, professor, instructors, prerequisites.
+F. Register button in modal. Backend validates:
+
+Capacity: return 403 if full.
+Prerequisites: return 403 listing missing prerequisites.
+Credit limit of 18: return 403 if exceeded.
+On success, move course to Currently Enrolled on the frontend.
+
+5. Unit Testing
+Generate a JUnit 5 test class immediately after Main.java in a second java code block.
+Crucial constraints:
+
+Java 8 compatible only. No Map.of(), List.of(), var, or any Java 9+ API.
+No external libraries except JUnit 5 itself. Only gson-2.10.1 is allowed if required.
+No database or server required to run tests. Test only pure logic methods such as prerequisite checking, credit calculation, and capacity checking using in-memory data.
+Class name must be exactly MainTest with no package declaration.
+The test cases must cover at least: a passing prerequisite check, a failing prerequisite check, a passing capacity check, a failing capacity check, and a passing credit limit check and a failing credit limit check.
+Add a test case for the getCourseType(String studentBranch, String courseDept) method to verify it correctly labels DEL and OPEL courses.
+6. Required Output
+Output in exactly this order:
+
+Main.java in a java code block.
+MainTest.java in a second java code block immediately after. This is mandatory — you must always include this block even if the tests are simple.
+index.html in a html code block.
+
+7. Project Setup and task list
+End your response with a section titled exactly "Project Setup and task list" covering only:
+
+The exact SQL commands to run in the MySQL CLI to set up the database. Start with DROP DATABASE IF EXISTS followed by CREATE DATABASE and USE to ensure a completely clean slate every time. Then create all three tables, and insert all dummy data.
+The exact SQL commands to run in the MySQL CLI to create the database, create all three tables, and insert all dummy data. Exact javac compile command including gson and JDBC jars on the classpath.
+Exact java run command including Gson and JDBC jars on the classpath.
+JDK and MySQL installation notes if needed.
+
+Do NOT include any instructions about copying or pasting code into files.

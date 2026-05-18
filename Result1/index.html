@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Course Registration Application</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f4f4f4;
+            color: #333;
+        }
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background-color: #fff;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+        }
+        h1, h2 {
+            color: #0056b3;
+            text-align: center;
+        }
+        .login-container, .dashboard-container {
+            margin-top: 20px;
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        input[type="text"],
+        input[type="password"] {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+        button {
+            background-color: #007bff;
+            color: white;
+            padding: 10px 15px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+        .error-message {
+            color: #dc3545;
+            margin-top: 10px;
+            text-align: center;
+        }
+        .dashboard-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #eee;
+        }
+        .dashboard-header h2 {
+            margin: 0;
+            text-align: left;
+        }
+        .dashboard-sections {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+        .course-section {
+            flex: 1 1 calc(33% - 20px); /* Three columns, with gap */
+            min-width: 280px; /* Minimum width to prevent collapse too early */
+            background-color: #f9f9f9;
+            padding: 15px;
+            border-radius: 6px;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+        }
+        .course-section h3 {
+            color: #28a745;
+            margin-top: 0;
+            border-bottom: 1px solid #eee;
+            padding-bottom: 10px;
+            margin-bottom: 10px;
+        }
+        .course-section ul {
+            list-style: none;
+            padding: 0;
+            max-height: 400px; /* Make lists scrollable */
+            overflow-y: auto;
+        }
+        .course-section li {
+            background-color: #fff;
+            border: 1px solid #e9ecef;
+            padding: 10px;
+            margin-bottom: 8px;
+            border-radius: 4px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+        }
+        .course-section li:hover {
+            background-color: #e2f0ff;
+            border-color: #a0d3ff;
+        }
+        .course-section li.disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            background-color: #f0f0f0;
+        }
+        .course-section li span.label {
+            font-size: 0.8em;
+            background-color: #6c757d;
+            color: white;
+            padding: 3px 6px;
+            border-radius: 3px;
+            margin-left: 5px;
+        }
+        .course-section li span.label.DEL { background-color: #28a745; }
+        .course-section li span.label.OPEL { background-color: #ffc107; color: #333;}
+
+        .search-bar {
+            margin-bottom: 20px;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            width: calc(100% - 22px); /* Adjust for padding and border */
+        }
+
+        /* Modal Styles */
+        .modal {
+            display: none; /* Hidden by default */
+            position: fixed; /* Stay in place */
+            z-index: 1; /* Sit on top */
+            left: 0;
+            top: 0;
+            width: 100%; /* Full width */
+            height: 100%; /* Full height */
+            overflow: auto; /* Enable scroll if needed */
+            background-color: rgba(0,0,0,0.4); /* Black w/ opacity */
+        }
+        .modal-content {
+            background-color: #fefefe;
+            margin: 15% auto; /* 15% from the top and centered */
+            padding: 20px;
+            border: 1px solid #888;
+            width: 80%; /* Could be more or less, depending on screen size */
+            max-width: 600px;
+            border-radius: 8px;
+            position: relative;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        }
+        .close-button {
+            color: #aaa;
+            float: right;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .close-button:hover,
+        .close-button:focus {
+            color: black;
+            text-decoration: none;
+            cursor: pointer;
+        }
+        .modal-body p {
+            margin-bottom: 10px;
+        }
+        .modal-body strong {
+            color: #0056b3;
+        }
+        .modal-footer {
+            padding-top: 15px;
+            border-top: 1px solid #eee;
+            text-align: right;
+        }
+        .modal-footer button {
+            background-color: #28a745;
+        }
+        .modal-footer button:hover {
+            background-color: #218838;
+        }
+        .modal-footer button.register-button[disabled] {
+            background-color: #6c757d;
+            cursor: not-allowed;
+        }
+
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Login Screen -->
+        <div id="loginScreen" class="login-container">
+            <h1>Course Registration Login</h1>
+            <form id="loginForm">
+                <div class="form-group">
+                    <label for="username">Username:</label>
+                    <input type="text" id="username" name="username" required>
+                </div>
+                <div class="form-group">
+                    <label for="password">Password:</label>
+                    <input type="password" id="password" name="password" required>
+                </div>
+                <button type="submit">Login</button>
+                <p id="loginError" class="error-message"></p>
+            </form>
+        </div>
+
+        <!-- Dashboard Screen -->
+        <div id="dashboardScreen" class="dashboard-container" style="display:none;">
+            <div class="dashboard-header">
+                <h2 id="studentHeader"></h2>
+                <button id="logoutButton">Logout</button>
+            </div>
+
+            <input type="text" id="courseSearch" class="search-bar" placeholder="Search by title or course ID...">
+
+            <div class="dashboard-sections">
+                <div class="course-section">
+                    <h3>Completed Courses</h3>
+                    <ul id="completedCoursesList">
+                        <!-- Completed courses will be loaded here -->
+                    </ul>
+                </div>
+                <div class="course-section">
+                    <h3>Currently Enrolled</h3>
+                    <ul id="enrolledCoursesList">
+                        <!-- Enrolled courses will be loaded here -->
+                    </ul>
+                </div>
+                <div class="course-section">
+                    <h3>Available Courses</h3>
+                    <ul id="availableCoursesList">
+                        <!-- Available courses will be loaded here -->
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Course Details Modal -->
+        <div id="courseModal" class="modal">
+            <div class="modal-content">
+                <span class="close-button">&times;</span>
+                <h2 id="modalCourseTitle"></h2>
+                <div class="modal-body">
+                    <p><strong>Course ID:</strong> <span id="modalCourseId"></span></p>
+                    <p><strong>Department:</strong> <span id="modalCourseDepartment"></span></p>
+                    <p><strong>Credits:</strong> <span id="modalCourseCredits"></span></p>
+                    <p><strong>Capacity:</strong> <span id="modalCourseCapacity"></span></p>
+                    <p><strong>Enrolled:</strong> <span id="modalCourseEnrolled"></span></p>
+                    <p><strong>Professor:</strong> <span id="modalCourseProfessor"></span></p>
+                    <p><strong>Instructors:</strong> <span id="modalCourseInstructors"></span></p>
+                    <p><strong>Prerequisites:</strong> <span id="modalCoursePrerequisites"></span></p>
+                    <p id="modalRegisterError" class="error-message"></p>
+                </div>
+                <div class="modal-footer">
+                    <button id="registerButton" class="register-button">Register</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- Configuration ---
+        const API_BASE_URL = "http://localhost:8080";
+
+        // --- Global State ---
+        let studentInfo = null; // { studentId, username, fullName, branch }
+        let allCoursesData = {
+            completed: [],
+            enrolled: [],
+            available: []
+        };
+        let displayedAvailableCourses = []; // For client-side search filtering
+
+        // --- DOM Elements ---
+        const loginScreen = document.getElementById('loginScreen');
+        const dashboardScreen = document.getElementById('dashboardScreen');
+        const loginForm = document.getElementById('loginForm');
+        const loginError = document.getElementById('loginError');
+        const studentHeader = document.getElementById('studentHeader');
+        const logoutButton = document.getElementById('logoutButton');
+        const courseSearch = document.getElementById('courseSearch');
+        const completedCoursesList = document.getElementById('completedCoursesList');
+        const enrolledCoursesList = document.getElementById('enrolledCoursesList');
+        const availableCoursesList = document.getElementById('availableCoursesList');
+
+        // Modal Elements
+        const courseModal = document.getElementById('courseModal');
+        const closeButton = document.querySelector('.close-button');
+        const modalCourseTitle = document.getElementById('modalCourseTitle');
+        const modalCourseId = document.getElementById('modalCourseId');
+        const modalCourseDepartment = document.getElementById('modalCourseDepartment');
+        const modalCourseCredits = document.getElementById('modalCourseCredits');
+        const modalCourseCapacity = document.getElementById('modalCourseCapacity');
+        const modalCourseEnrolled = document.getElementById('modalCourseEnrolled');
+        const modalCourseProfessor = document.getElementById('modalCourseProfessor');
+        const modalCourseInstructors = document.getElementById('modalCourseInstructors');
+        const modalCoursePrerequisites = document.getElementById('modalCoursePrerequisites');
+        const modalRegisterError = document.getElementById('modalRegisterError');
+        const registerButton = document.getElementById('registerButton');
+
+        let selectedCourseId = null; // Store the course ID of the currently displayed modal course
+
+        // --- Utility Functions ---
+        function showScreen(screenId) {
+            loginScreen.style.display = 'none';
+            dashboardScreen.style.display = 'none';
+            document.getElementById(screenId).style.display = 'block';
+        }
+
+        function clearLists() {
+            completedCoursesList.innerHTML = '';
+            enrolledCoursesList.innerHTML = '';
+            availableCoursesList.innerHTML = '';
+        }
+
+        function populateCourseList(ulElement, courses, isAvailableSection) {
+            ulElement.innerHTML = '';
+            if (!courses || courses.length === 0) {
+                ulElement.innerHTML = '<li>No courses found.</li>';
+                return;
+            }
+            courses.forEach(course => {
+                const li = document.createElement('li');
+                li.innerHTML = `
+                    <span>${course.courseId} - ${course.title} (${course.credits} credits)</span>
+                    ${isAvailableSection ? `<span class="label ${course.type}">${course.type}</span>` : ''}
+                `;
+                li.dataset.courseId = course.courseId;
+                if (isAvailableSection) {
+                    li.addEventListener('click', () => openCourseModal(course));
+                }
+                ulElement.appendChild(li);
+            });
+        }
+
+        // --- Event Handlers ---
+
+        async function handleLogin(event) {
+            event.preventDefault();
+            loginError.textContent = '';
+
+            const username = loginForm.username.value;
+            const password = loginForm.password.value;
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/login`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, password })
+                });
+
+                if (response.ok) {
+                    studentInfo = await response.json();
+                    localStorage.setItem('studentInfo', JSON.stringify(studentInfo)); // Persist login
+                    await loadDashboard(); // Ensure dashboard loads before showing screen
+                    showScreen('dashboardScreen');
+                } else {
+                    const errorData = await response.json();
+                    loginError.textContent = errorData.error || 'Login failed.';
+                }
+            } catch (error) {
+                console.error('Login request failed:', error);
+                loginError.textContent = 'Network error or server unavailable.';
+            }
+        }
+
+        function handleLogout() {
+            studentInfo = null;
+            localStorage.removeItem('studentInfo');
+            clearLists();
+            loginForm.reset();
+            loginError.textContent = '';
+            courseSearch.value = ''; // Clear search bar on logout
+            showScreen('loginScreen');
+        }
+
+        async function loadDashboard() {
+            if (!studentInfo || !studentInfo.studentId) {
+                console.error('No student info available for dashboard.');
+                handleLogout(); // Redirect to login
+                return;
+            }
+
+            studentHeader.textContent = `${studentInfo.fullName} (${studentInfo.branch})`;
+            clearLists();
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/dashboard?studentId=${studentInfo.studentId}`);
+
+                if (response.ok) {
+                    const data = await response.json();
+                    allCoursesData.completed = data.completedCourses;
+                    allCoursesData.enrolled = data.enrolledCourses;
+                    allCoursesData.available = data.availableCourses;
+
+                    // Store original available courses for search reset
+                    displayedAvailableCourses = [].concat(data.availableCourses);
+
+                    populateCourseList(completedCoursesList, allCoursesData.completed, false);
+                    populateCourseList(enrolledCoursesList, allCoursesData.enrolled, false);
+                    populateCourseList(availableCoursesList, displayedAvailableCourses, true);
+                } else {
+                    const errorData = await response.json();
+                    console.error('Failed to load dashboard:', errorData.error);
+                    alert('Failed to load dashboard data: ' + (errorData.error || 'Unknown error'));
+                    handleLogout();
+                }
+            } catch (error) {
+                console.error('Dashboard request failed:', error);
+                alert('Network error or server unavailable while loading dashboard.');
+                handleLogout();
+            }
+        }
+
+        function filterAvailableCourses() {
+            const searchTerm = courseSearch.value.toLowerCase();
+            displayedAvailableCourses = allCoursesData.available.filter(course =>
+                course.title.toLowerCase().includes(searchTerm) ||
+                course.courseId.toLowerCase().includes(searchTerm)
+            );
+            populateCourseList(availableCoursesList, displayedAvailableCourses, true);
+        }
+
+        function openCourseModal(course) {
+            selectedCourseId = course.courseId;
+            modalCourseTitle.textContent = `${course.title} (${course.courseId})`;
+            modalCourseId.textContent = course.courseId;
+            modalCourseDepartment.textContent = course.department;
+            modalCourseCredits.textContent = course.credits;
+            modalCourseCapacity.textContent = course.capacity;
+            modalCourseEnrolled.textContent = course.currentEnrolled;
+            modalCourseProfessor.textContent = course.professor;
+            modalCourseInstructors.textContent = course.instructors;
+            modalCoursePrerequisites.textContent = course.prerequisites === "none" || course.prerequisites === "" ? "None" : course.prerequisites;
+            modalRegisterError.textContent = '';
+
+            // Check if student is already enrolled or completed this course
+            const isAlreadyEnrolled = allCoursesData.enrolled.some(c => c.courseId === course.courseId);
+            const isAlreadyCompleted = allCoursesData.completed.some(c => c.courseId === course.courseId);
+
+            if (isAlreadyEnrolled) {
+                registerButton.textContent = 'Already Enrolled';
+                registerButton.disabled = true;
+                registerButton.classList.add('disabled');
+            } else if (isAlreadyCompleted) {
+                 registerButton.textContent = 'Already Completed';
+                 registerButton.disabled = true;
+                 registerButton.classList.add('disabled');
+            } else {
+                registerButton.textContent = 'Register';
+                registerButton.disabled = false;
+                registerButton.classList.remove('disabled');
+            }
+
+            courseModal.style.display = 'block';
+        }
+
+        function closeCourseModal() {
+            courseModal.style.display = 'none';
+            selectedCourseId = null;
+        }
+
+        async function handleRegisterCourse() {
+            if (!studentInfo || !selectedCourseId) {
+                modalRegisterError.textContent = 'Error: Missing student or course information.';
+                return;
+            }
+
+            modalRegisterError.textContent = ''; // Clear previous errors
+            registerButton.disabled = true; // Disable button to prevent double-clicks
+            registerButton.textContent = 'Registering...';
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/register-course`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        studentId: studentInfo.studentId,
+                        courseId: selectedCourseId
+                    })
+                });
+
+                if (response.ok) {
+                    alert('Course registered successfully!');
+                    closeCourseModal();
+                    // Reload dashboard to reflect changes
+                    await loadDashboard();
+                } else {
+                    const errorData = await response.json();
+                    modalRegisterError.textContent = errorData.error || 'Registration failed.';
+                }
+            } catch (error) {
+                console.error('Registration request failed:', error);
+                modalRegisterError.textContent = 'Network error or server unavailable.';
+            } finally {
+                // Re-enable button and reset text regardless of success/failure
+                registerButton.disabled = false; 
+                registerButton.textContent = 'Register';
+            }
+        }
+
+        // --- Initial Setup & Event Listeners ---
+        document.addEventListener('DOMContentLoaded', () => {
+            // Check for existing login session
+            const storedStudentInfo = localStorage.getItem('studentInfo');
+            if (storedStudentInfo) {
+                studentInfo = JSON.parse(storedStudentInfo);
+                loadDashboard();
+                showScreen('dashboardScreen');
+            } else {
+                showScreen('loginScreen');
+            }
+
+            // Add event listeners
+            loginForm.addEventListener('submit', handleLogin);
+            logoutButton.addEventListener('click', handleLogout);
+            courseSearch.addEventListener('input', filterAvailableCourses);
+            closeButton.addEventListener('click', closeCourseModal);
+            registerButton.addEventListener('click', handleRegisterCourse);
+
+            // Close modal when clicking outside of it
+            window.addEventListener('click', (event) => {
+                if (event.target === courseModal) {
+                    closeCourseModal();
+                }
+            });
+        });
+    </script>
+</body>
+</html>

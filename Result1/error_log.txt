@@ -1,0 +1,19 @@
+Tests still failing after 3 attempts.
+
+Final output:
+
+Unknown options: '--class-path', 'Result2;C:\FullStackAgent\JAR\mysql-connector-j-9.6.0.jar;C:\FullStackAgent\JAR\junit-platform-console-standalone-6.1.0-M1.jar;C:\FullStackAgent\JAR\gson-2.10.1.jar', '--select-class', 'MainTest'
+Usage: junit [OPTIONS] COMMAND
+Launches the JUnit Platform for test discovery and execution.
+      [@<filename>...]   One or more argument files containing options.
+  -h, --help             Display help information.
+      --version          Display version information.
+      --disable-ansi-colors
+                         Disable ANSI colors in output (not supported by all terminals).
+Commands:
+  discover  Discover tests
+  execute   Execute tests
+  engines   List available test engines
+
+For more information, please refer to the JUnit User Guide at
+https://docs.junit.org/6.1.0-M1/user-guide/

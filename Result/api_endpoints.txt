@@ -1,0 +1,79 @@
+### REST API Documentation Summary
+
+The following summary describes the endpoints exposed by the Course Registration API server. All endpoints include Cross-Origin Resource Sharing (CORS) headers allowing access from any origin and supporting GET, POST, and OPTIONS methods.
+
+---
+
+### 1. Static File Handler
+Serves the front-end application.
+
+*   **HTTP Method:** GET
+*   **URL Path:** `/`
+*   **Request Body:** None
+*   **Query Parameters:** None
+*   **Response Format:**
+    *   **Success (200 OK):** Returns the content of the `index.html` file (Content-Type: `text/html`).
+    *   **Error (404 Not Found):** Returns a plain text message "index.html not found" if the file is missing from the server root.
+*   **Notes:** This endpoint also handles OPTIONS requests for CORS preflight checks, returning a 204 No Content status.
+
+---
+
+### 2. User Login
+Authenticates a student and retrieves their profile information.
+
+*   **HTTP Method:** POST
+*   **URL Path:** `/api/login`
+*   **Request Body (JSON):**
+    *   `username` (String): The student's login username.
+    *   `password` (String): The student's login password.
+*   **Query Parameters:** None
+*   **Response Format:**
+    *   **Success (200 OK):** JSON object containing:
+        *   `studentId` (Integer): The unique ID of the student.
+        *   `name` (String): The full name of the student.
+        *   `branch` (String): The student's academic department/branch.
+    *   **Error (401 Unauthorized):** JSON object `{"error":"Invalid username or password"}`.
+    *   **Error (500 Internal Server Error):** JSON object `{"error":"Internal Server Error"}`.
+
+---
+
+### 3. Student Dashboard
+Retrieves all information relevant to a student's academic status, including current enrollments, completed courses, and courses available for registration.
+
+*   **HTTP Method:** GET
+*   **URL Path:** `/api/dashboard`
+*   **Query Parameters:**
+    *   `studentId` (Integer, Required): The unique ID of the student whose dashboard is being requested.
+*   **Request Body:** None
+*   **Response Format:**
+    *   **Success (200 OK):** JSON object containing:
+        *   `studentName` (String): Name of the student.
+        *   `studentBranch` (String): Department of the student.
+        *   `completed` (List): Array of objects representing finished courses (fields: `id`, `title`, `credits`).
+        *   `enrolled` (List): Array of objects representing currently active courses (fields: `id`, `title`, `credits`).
+        *   `available` (List): Array of objects representing courses the student can register for. Each course object contains:
+            *   `id` (String), `title` (String), `department` (String), `credits` (Integer), `capacity` (Integer), `enrolled` (Integer), `professor` (String), `instructors` (String), `prerequisites` (String), and `type` (String).
+    *   **Error (400 Bad Request):** JSON object `{"error":"Missing studentId"}`.
+    *   **Error (500 Internal Server Error):** JSON object `{"error":"Internal Server Error"}`.
+*   **Notes:** The `type` field in the `available` courses list is dynamically calculated. If the course department matches the student's branch, it is marked "DEL" (Department Elective); otherwise, it is marked "OPEL" (Open Elective).
+
+---
+
+### 4. Course Registration
+Attempts to register a student for a specific course after validating several business constraints.
+
+*   **HTTP Method:** POST
+*   **URL Path:** `/api/register`
+*   **Request Body (JSON):**
+    *   `studentId` (Integer): The ID of the student registering.
+    *   `courseId` (String): The unique ID of the course to register for.
+*   **Query Parameters:** None
+*   **Response Format:**
+    *   **Success (200 OK):** JSON object `{"success":true}`.
+    *   **Error (403 Forbidden):** Returns a JSON error object if any registration rule is violated:
+        *   Course is full (capacity reached).
+        *   Missing prerequisites (returns a list of required courses).
+        *   Credit limit exceeded (maximum 18 credits allowed).
+    *   **Error (404 Not Found):** JSON object `{"error":"Course not found"}`.
+    *   **Error (500 Internal Server Error):** JSON object `{"error":"Internal Server Error"}`.
+*   **Notes:** This operation is transactional. It simultaneously adds a record to the student's course list and increments the enrollment count in the courses database. If either step fails, the operation is rolled back.

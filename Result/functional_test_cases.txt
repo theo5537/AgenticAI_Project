@@ -1,0 +1,197 @@
+## Authentication
+
+TC-001: Successful Login with Valid Credentials
+Category: Authentication
+Precondition: Database is populated with dummy data; user is on the login screen.
+Steps:
+1. Enter "student1" in the username field.
+2. Enter "pass123" in the password field.
+3. Click the "Login" button.
+Expected Result: User is redirected to the Dashboard; the header displays "Alice" and "Branch: CS".
+Type: Positive
+
+TC-002: Failed Login with Incorrect Password
+Category: Authentication
+Precondition: User is on the login screen.
+Steps:
+1. Enter "student1" in the username field.
+2. Enter "wrongpass" in the password field.
+3. Click the "Login" button.
+Expected Result: Application remains on the login page; a 401 error message is displayed to the user.
+Type: Negative
+
+TC-003: Failed Login with Non-Existent Username
+Category: Authentication
+Precondition: User is on the login screen.
+Steps:
+1. Enter "unknown_user" in the username field.
+2. Enter "pass123" in the password field.
+3. Click the "Login" button.
+Expected Result: Application remains on the login page; a 401 error message is displayed.
+Type: Negative
+
+TC-004: Logout Functionality
+Category: Authentication
+Precondition: User "student1" is logged in and viewing the dashboard.
+Steps:
+1. Locate the "Logout" button in the dashboard.
+2. Click the "Logout" button.
+Expected Result: User session is cleared; the UI returns to the initial login screen.
+Type: Positive
+
+---
+
+## Dashboard
+
+TC-005: Student Information and Sections Display
+Category: Dashboard
+Precondition: User "student2" (Bob) is logged in.
+Steps:
+1. Observe the header section.
+2. Observe the main content area.
+Expected Result: Header shows "Bob" and branch "ME". Three distinct sections are visible: "Completed Courses", "Currently Enrolled", and "Available Courses".
+Type: Positive
+
+TC-006: Data Accuracy for Completed Courses
+Category: Dashboard
+Precondition: User "student1" (Alice) is logged in.
+Steps:
+1. Navigate to the "Completed Courses" section.
+Expected Result: The section lists "CS101" and "MAT101" based on the dummy data in the `student_courses` table.
+Type: Positive
+
+TC-007: Course Type Labeling (DEL vs OPEL)
+Category: Dashboard
+Precondition: User "student1" (Alice, Branch: CS) is logged in.
+Steps:
+1. Locate "CS102" in the Available Courses section.
+2. Locate "PHY101" in the Available Courses section.
+Expected Result: CS102 is labeled with "[DEL]" (Department CS matches Branch CS). PHY101 is labeled with "[OPEL]" (Department Physics does not match Branch CS).
+Type: Positive
+
+---
+
+## Search Functionality
+
+TC-008: Search Courses by Title
+Category: Search
+Precondition: User is logged in and viewing the "Available Courses" section.
+Steps:
+1. Type "Calculus" into the search bar.
+Expected Result: The list of available courses filters to show only "MAT101: Calculus I".
+Type: Positive
+
+TC-009: Search Courses by Course ID
+Category: Search
+Precondition: User is logged in.
+Steps:
+1. Type "PHY" into the search bar.
+Expected Result: The list filters to show "PHY101".
+Type: Positive
+
+TC-010: Search with No Matching Results
+Category: Search
+Precondition: User is logged in.
+Steps:
+1. Type "Art History" into the search bar.
+Expected Result: The available courses list becomes empty; no courses are displayed.
+Type: Edge Case
+
+---
+
+## Course Modal
+
+TC-011: Course Detail Modal Display
+Category: Modal
+Precondition: User is logged in; Available Courses are visible.
+Steps:
+1. Click on the course "CS102: Data Structures".
+Expected Result: A modal opens showing: Capacity (40), Enrolled Count (25), Professor (Dr. Jones), Instructors (Linus), and Prerequisites (CS101). A "Register" button is visible.
+Type: Positive
+
+TC-012: Modal Close Functionality
+Category: Modal
+Precondition: Modal for "CS102" is currently open.
+Steps:
+1. Click the close button (X) or outside the modal area.
+Expected Result: The modal disappears, and the user returns to the dashboard view.
+Type: Positive
+
+---
+
+## Course Registration
+
+TC-013: Successful Registration (Happy Path)
+Category: Course Registration
+Precondition: User "student1" (Alice) is logged in. Alice has completed CS101.
+Steps:
+1. Click on "CS102: Data Structures".
+2. Click the "Register" button inside the modal.
+Expected Result: The backend returns success. On the frontend, "CS102" disappears from "Available Courses" and appears under "Currently Enrolled".
+Type: Positive
+
+TC-014: Registration Failure - Course at Full Capacity
+Category: Course Registration
+Precondition: User "student2" (Bob) is logged in.
+Steps:
+1. Click on "CS101: Intro to Programming" (Dummy data: Cap 50, Enrolled 50).
+2. Click the "Register" button.
+Expected Result: Registration fails; backend returns a 403 Forbidden error; UI displays an error message indicating the course is full.
+Type: Negative
+
+TC-015: Registration Failure - Missing Prerequisites
+Category: Course Registration
+Precondition: User "student2" (Bob) is logged in. Bob has only completed "ME101".
+Steps:
+1. Click on "CS102: Data Structures" (Prerequisite: CS101).
+2. Click the "Register" button.
+Expected Result: Registration fails; backend returns a 403 Forbidden error; UI displays an error message listing the missing prerequisite: "CS101".
+Type: Negative
+
+TC-016: Registration Failure - Credit Limit Exceeded
+Category: Course Registration
+Precondition: User "student1" is logged in. Assume user is already enrolled in 15 credits worth of courses.
+Steps:
+1. Click on "PHY101" (4 credits).
+2. Click the "Register" button.
+Expected Result: Registration fails (Total would be 19, exceeding the limit of 18); backend returns 403 error; UI displays a credit limit exceeded message.
+Type: Negative
+
+TC-017: Registration Failure - Multi-level Prerequisite Check
+Category: Course Registration
+Precondition: User "student1" (Alice) has completed CS101 but NOT CS102.
+Steps:
+1. Click on "CS301: Operating Systems" (Prerequisite: CS102).
+2. Click the "Register" button.
+Expected Result: Registration fails; UI displays missing prerequisite "CS102". (Even though Alice has CS101, she lacks the immediate prerequisite).
+Type: Negative
+
+---
+
+## Technical & Edge Cases
+
+TC-018: CORS Preflight Handling (OPTIONS Request)
+Category: Validation
+Precondition: Frontend is attempting to communicate with the Backend API across origins.
+Steps:
+1. Browser sends an HTTP OPTIONS request to any endpoint (e.g., `/login` or `/register`).
+Expected Result: Backend returns a 204 No Content status with appropriate CORS headers (`Access-Control-Allow-Origin`, etc.).
+Type: Positive (Technical)
+
+TC-019: Duplicate Registration Attempt
+Category: Course Registration
+Precondition: User is already "Enrolled" in CS102.
+Steps:
+1. Force the UI to show CS102 in the available list (or attempt a manual API call).
+2. Attempt to register for CS102 again.
+Expected Result: Backend returns an error or handles the primary key constraint (student ID + course ID) gracefully, preventing a duplicate entry in `student_courses`.
+Type: Edge Case
+
+TC-020: Search Bar Persistence
+Category: Search
+Precondition: User has typed "CS" in the search bar and results are filtered.
+Steps:
+1. Click a course to open the modal.
+2. Close the modal.
+Expected Result: The search bar still contains "CS" and the list remains filtered.
+Type: Edge Case

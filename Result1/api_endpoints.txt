@@ -1,0 +1,111 @@
+### REST API Documentation Summary
+
+The server is a Java-based REST API for a course registration system. It runs by default on port 8080 and uses JSON for data exchange. All endpoints support CORS (Cross-Origin Resource Sharing) and handle OPTIONS preflight requests.
+
+---
+
+### 1. Serve Application Home
+**URL Path:** `/`
+**HTTP Method:** `GET`
+
+**Request Body:**
+*   None.
+
+**Query Parameters:**
+*   None.
+
+**Response Format:**
+*   **Success (200 OK):** Returns the raw HTML content of the `index.html` file located in the server's root directory.
+    *   Content-Type: `text/html`
+*   **Error (500 Internal Server Error):** Returns a plain text error message if the file cannot be read.
+*   **Error (405 Method Not Allowed):** Returned if a method other than GET or OPTIONS is used.
+
+---
+
+### 2. Student Login
+**URL Path:** `/login`
+**HTTP Method:** `POST`
+
+**Request Body (JSON):**
+*   `username` (String, required): The student's login username.
+*   `password` (String, required): The student's password.
+
+**Query Parameters:**
+*   None.
+
+**Response Format:**
+*   **Success (200 OK):** Returns a JSON object containing student profile details.
+    *   `studentId` (Integer)
+    *   `username` (String)
+    *   `fullName` (String)
+    *   `branch` (String)
+*   **Error (401 Unauthorized):** Returns a JSON error message if credentials do not match any record.
+*   **Error (500 Internal Server Error):** Returns a JSON error message if a database connection failure occurs.
+
+---
+
+### 3. Student Dashboard Data
+**URL Path:** `/dashboard`
+**HTTP Method:** `GET`
+
+**Request Body:**
+*   None.
+
+**Query Parameters:**
+*   `studentId` (Integer, required): The unique ID of the student to fetch data for.
+
+**Response Format:**
+*   **Success (200 OK):** Returns a comprehensive JSON object containing:
+    *   `studentInfo`: Object containing `fullName` and `branch`.
+    *   `completedCourses`: Array of course objects the student has finished.
+    *   `enrolledCourses`: Array of course objects the student is currently taking.
+    *   `availableCourses`: Array of course objects the student is eligible to join.
+    *   **Course Object Structure:**
+        *   `courseId` (String)
+        *   `title` (String)
+        *   `department` (String)
+        *   `credits` (Integer)
+        *   `capacity` (Integer)
+        *   `currentEnrolled` (Integer)
+        *   `professor` (String)
+        *   `instructors` (String)
+        *   `prerequisites` (String)
+        *   `type` (String): Either "DEL" (Departmental Elective) if the course department matches the student's branch, or "OPEL" (Open Elective) otherwise.
+*   **Error (400 Bad Request):** Returned if the `studentId` is missing or not a valid number.
+*   **Error (404 Not Found):** Returned if the provided `studentId` does not exist in the database.
+*   **Error (500 Internal Server Error):** Returned for database or processing failures.
+
+---
+
+### 4. Course Registration
+**URL Path:** `/register-course`
+**HTTP Method:** `POST`
+
+**Request Body (JSON):**
+*   `studentId` (Integer, required): The ID of the student registering.
+*   `courseId` (String, required): The ID of the course to register for.
+
+**Query Parameters:**
+*   None.
+
+**Response Format:**
+*   **Success (200 OK):** Returns a JSON object indicating success.
+    *   `message` (String): "Course registered successfully"
+*   **Error (403 Forbidden):** Returns a JSON error message if business logic validation fails:
+    *   The course is full (Capacity check).
+    *   The student does not meet the required prerequisites.
+    *   The addition of the course would exceed the student's credit limit (Maximum: 18 credits).
+*   **Error (404 Not Found):** Returned if the `courseId` does not exist.
+*   **Error (409 Conflict):** Returned if the student is already enrolled in or has already completed the course.
+*   **Error (500 Internal Server Error):** Returned for database or processing failures.
+
+**Notes:**
+*   This endpoint uses database transactions. If any validation step fails, the enrollment is rolled back.
+*   Upon successful registration, the system automatically increments the `current_enrolled` count for the course in the database.
+
+---
+
+### General Notes
+*   **CORS Support:** All handlers include headers to allow requests from any origin (`*`) and support `GET`, `POST`, and `OPTIONS` methods.
+*   **Authentication:** The current implementation does not use Bearer tokens or Sessions; it relies on passing the `studentId` as a parameter or body field.
+*   **Content-Type:** All API responses (excluding the root path) use JSON. Request bodies must be sent as `application/json`.

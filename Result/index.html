@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Course Registration</title>
+    <style>
+        body { font-family: Arial, sans-serif; background: #f4f4f9; margin: 0; padding: 20px; color: #333; }
+        .container { max-width: 900px; margin: auto; background: #fff; padding: 20px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        h1, h2, h3 { color: #2c3e50; }
+        input[type="text"], input[type="password"] { width: 100%; padding: 10px; margin: 10px 0; box-sizing: border-box; border: 1px solid #ccc; border-radius: 4px; }
+        button { background: #3498db; color: #fff; border: none; padding: 10px 15px; cursor: pointer; border-radius: 4px; font-size: 16px; }
+        button:hover { background: #2980b9; }
+        button.logout { background: #e74c3c; float: right; }
+        button.logout:hover { background: #c0392b; }
+        .error { color: #e74c3c; margin-bottom: 10px; display: none; }
+        .course-card { background: #ecf0f1; padding: 15px; margin-bottom: 10px; border-radius: 5px; cursor: pointer; transition: 0.3s; }
+        .course-card:hover { background: #d0d3d4; }
+        .course-card span.badge { background: #2ecc71; color: #fff; padding: 3px 8px; border-radius: 12px; font-size: 12px; }
+        .course-card span.badge.opel { background: #9b59b6; }
+        
+        .modal { display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.5); }
+        .modal-content { background-color: #fefefe; margin: 10% auto; padding: 20px; border: 1px solid #888; width: 50%; border-radius: 8px; }
+        .close { color: #aaa; float: right; font-size: 28px; font-weight: bold; cursor: pointer; }
+        .close:hover { color: black; }
+        .modal-details p { margin: 5px 0; }
+        
+        #search { margin-bottom: 20px; }
+        .section-box { border: 1px solid #ddd; padding: 15px; border-radius: 5px; margin-bottom: 20px; }
+    </style>
+</head>
+<body>
+
+    <div id="login-screen" class="container">
+        <h1>College Course Login</h1>
+        <div id="login-error" class="error"></div>
+        <input type="text" id="username" placeholder="Username">
+        <input type="password" id="password" placeholder="Password">
+        <button onclick="login()">Login</button>
+    </div>
+
+    <div id="dashboard-screen" class="container" style="display:none;">
+        <header>
+            <button class="logout" onclick="logout()">Logout</button>
+            <h1 id="welcome-msg">Dashboard</h1>
+        </header>
+
+        <div class="section-box">
+            <h2>Completed Courses</h2>
+            <div id="completed-list"></div>
+        </div>
+
+        <div class="section-box">
+            <h2>Currently Enrolled</h2>
+            <div id="enrolled-list"></div>
+        </div>
+
+        <div class="section-box">
+            <h2>Available Courses</h2>
+            <input type="text" id="search" placeholder="Search by Title or Course ID..." oninput="searchCourses()">
+            <div id="available-list"></div>
+        </div>
+    </div>
+
+    <div id="course-modal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal()">&times;</span>
+            <h2 id="modal-title">Course Title</h2>
+            <div class="modal-details">
+                <p><strong>Department:</strong> <span id="modal-dept"></span></p>
+                <p><strong>Credits:</strong> <span id="modal-credits"></span></p>
+                <p><strong>Professor:</strong> <span id="modal-prof"></span></p>
+                <p><strong>Instructors:</strong> <span id="modal-instructors"></span></p>
+                <p><strong>Capacity:</strong> <span id="modal-capacity"></span></p>
+                <p><strong>Enrolled:</strong> <span id="modal-enrolled"></span></p>
+                <p><strong>Prerequisites:</strong> <span id="modal-prereq"></span></p>
+            </div>
+            <br>
+            <button id="register-btn" onclick="registerCourse()">Register</button>
+            <div id="modal-error" class="error" style="margin-top: 10px;"></div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = "http://localhost:8080/api";
+        let currentStudentId = null;
+        let selectedCourseId = null;
+        let availableCoursesData = [];
+
+        async function login() {
+            const u = document.getElementById("username").value;
+            const p = document.getElementById("password").value;
+            const errDiv = document.getElementById("login-error");
+            errDiv.style.display = "none";
+
+            try {
+                const res = await fetch(`${API_BASE}/login`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username: u, password: p })
+                });
+                
+                if (!res.ok) {
+                    errDiv.innerText = "Invalid username or password";
+                    errDiv.style.display = "block";
+                    return;
+                }
+
+                const data = await res.json();
+                currentStudentId = data.studentId;
+                
+                document.getElementById("login-screen").style.display = "none";
+                document.getElementById("dashboard-screen").style.display = "block";
+                
+                loadDashboard();
+            } catch (e) {
+                console.error(e);
+                errDiv.innerText = "Server error. Try again.";
+                errDiv.style.display = "block";
+            }
+        }
+
+        function logout() {
+            currentStudentId = null;
+            document.getElementById("username").value = "";
+            document.getElementById("password").value = "";
+            document.getElementById("dashboard-screen").style.display = "none";
+            document.getElementById("login-screen").style.display = "block";
+        }
+
+        async function loadDashboard() {
+            if (!currentStudentId) return;
+            try {
+                const res = await fetch(`${API_BASE}/dashboard?studentId=${currentStudentId}`);
+                if (!res.ok) return;
+                const data = await res.json();
+
+                document.getElementById("welcome-msg").innerText = `${data.studentName} (${data.studentBranch})`;
+
+                renderSimpleList("completed-list", data.completed, "No completed courses.");
+                renderSimpleList("enrolled-list", data.enrolled, "No currently enrolled courses.");
+
+                availableCoursesData = data.available;
+                renderAvailableCourses(availableCoursesData);
+            } catch (e) {
+                console.error(e);
+            }
+        }
+
+        function renderSimpleList(containerId, list, emptyMsg) {
+            const container = document.getElementById(containerId);
+            container.innerHTML = "";
+            if (list.length === 0) {
+                container.innerHTML = `<p>${emptyMsg}</p>`;
+                return;
+            }
+            list.forEach(c => {
+                const div = document.createElement("div");
+                div.className = "course-card";
+                div.innerHTML = `<strong>${c.id}</strong> - ${c.title} (${c.credits} Credits)`;
+                container.appendChild(div);
+            });
+        }
+
+        function renderAvailableCourses(courses) {
+            const container = document.getElementById("available-list");
+            container.innerHTML = "";
+            if (courses.length === 0) {
+                container.innerHTML = `<p>No available courses.</p>`;
+                return;
+            }
+            courses.forEach(c => {
+                const div = document.createElement("div");
+                div.className = "course-card available-card";
+                const badgeClass = c.type === "DEL" ? "badge" : "badge opel";
+                div.innerHTML = `<strong>${c.id}</strong> - ${c.title} 
+                                 <span class="${badgeClass}">[${c.type}]</span> 
+                                 (${c.credits} Credits)`;
+                div.onclick = () => openModal(c);
+                container.appendChild(div);
+            });
+        }
+
+        function searchCourses() {
+            const term = document.getElementById("search").value.toLowerCase();
+            const filtered = availableCoursesData.filter(c => 
+                c.id.toLowerCase().includes(term) || c.title.toLowerCase().includes(term)
+            );
+            renderAvailableCourses(filtered);
+        }
+
+        function openModal(course) {
+            selectedCourseId = course.id;
+            document.getElementById("modal-title").innerText = `${course.id}: ${course.title}`;
+            document.getElementById("modal-dept").innerText = course.department;
+            document.getElementById("modal-credits").innerText = course.credits;
+            document.getElementById("modal-prof").innerText = course.professor;
+            document.getElementById("modal-instructors").innerText = course.instructors;
+            document.getElementById("modal-capacity").innerText = course.capacity;
+            document.getElementById("modal-enrolled").innerText = course.enrolled;
+            document.getElementById("modal-prereq").innerText = course.prerequisites;
+            
+            document.getElementById("modal-error").style.display = "none";
+            document.getElementById("course-modal").style.display = "block";
+        }
+
+        function closeModal() {
+            document.getElementById("course-modal").style.display = "none";
+            selectedCourseId = null;
+        }
+
+        async function registerCourse() {
+            if (!selectedCourseId || !currentStudentId) return;
+            const errDiv = document.getElementById("modal-error");
+            errDiv.style.display = "none";
+
+            try {
+                const res = await fetch(`${API_BASE}/register`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ studentId: currentStudentId, courseId: selectedCourseId })
+                });
+                
+                const data = await res.json();
+                if (!res.ok) {
+                    errDiv.innerText = data.error;
+                    errDiv.style.display = "block";
+                } else {
+                    closeModal();
+                    alert("Course successfully registered!");
+                    loadDashboard();
+                }
+            } catch (e) {
+                console.error(e);
+                errDiv.innerText = "Server error. Try again.";
+                errDiv.style.display = "block";
+            }
+        }
+    </script>
+</body>
+</html>
